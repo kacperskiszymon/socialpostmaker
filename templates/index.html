@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ brand }}</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <!-- Nagłówek z logo -->
+    <header class="header">
+      <div class="brand">
+        <img src="/static/logo.png" alt="logo" class="logo" onerror="this.style.display='none'">
+        <div>
+          <!-- Tytuł ukryty przez CSS -->
+          <h1>{{ brand }}</h1>
+          <p class="sub">Wpisz temat — dostaniesz gotowy post + hashtagi + CTA.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Formularz -->
+    <form id="genForm" class="card">
+      <label>TEMAT / BRIEF <span class="req">(wymagane)</span></label>
+      <textarea name="brief" placeholder="Np. -20% na koloryzację w październiku, zapisy przez Messenger" required></textarea>
+
+      <div class="grid">
+        <div>
+          <label>BRANŻA (opcjonalnie)</label>
+          <input name="industry" placeholder="np. lekarz, fryzjer, kosmetyczka, mechanik, usługi budowlane, restauracja, personalny trener">
+        </div>
+        <div>
+          <label>LOKALIZACJA (opcjonalnie)</label>
+          <input name="location" placeholder="np. Warszawa, Kraków, Wrocław, Gdańsk, Poznań, Łódź">
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label>TON (opcjonalnie)</label>
+          <input name="tone" placeholder="np. lekko żartobliwy / premium / techniczny / family-friendly">
+        </div>
+        <div>
+          <label>TELEFON (opcjonalnie)</label>
+          <input name="phone" placeholder="np. 725 777 393">
+        </div>
+      </div>
+
+      <button type="submit" id="genBtn" class="btn-primary">Generuj post</button>
+    </form>
+
+    <!-- Wynik -->
+    <section id="resultBox" class="card hidden">
+      <h2>Wynik</h2>
+      <pre id="result"></pre>
+      <div class="actions">
+        <button id="copyBtn" class="btn-secondary">Skopiuj</button>
+        <button id="resetBtn" class="btn-ghost">Nowy post</button>
+      </div>
+      <p class="hint">Tip: Możesz dodać w URL parametr <code>?brand=Nazwa%20Twojej%20Firmy</code>, aby ustawić własny nagłówek.</p>
+    </section>
+
+    <!-- Stopka -->
+    <footer class="footer">
+      <p>© {{ brand }}</p>
+    </footer>
+  </div>
+
+  <!-- Skrypt -->
+  <script>
+    const form = document.getElementById('genForm');
+    const btn = document.getElementById('genBtn');
+    const box = document.getElementById('resultBox');
+    const pre = document.getElementById('result');
+    const copyBtn = document.getElementById('copyBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      btn.textContent = 'Generuję…';
+
+      const data = {
+        brief: form.brief.value,
+        industry: form.industry.value,
+        location: form.location.value,
+        tone: form.tone.value,
+        phone: form.phone.value
+      };
+
+      pre.textContent = '';
+      box.classList.add('hidden');
+
+      try {
+        const res = await fetch('/generate', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(data)
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Błąd generowania.');
+
+        pre.textContent = json.text;
+        box.classList.remove('hidden');
+      } catch (err) {
+        pre.textContent = 'Błąd: ' + err.message;
+        box.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generuj post';
+      }
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(pre.textContent);
+        copyBtn.textContent = 'Skopiowano!';
+        setTimeout(() => (copyBtn.textContent = 'Skopiuj'), 1500);
+      } catch (e) {
+        alert('Nie udało się skopiować.');
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      form.reset();
+      pre.textContent = '';
+      box.classList.add('hidden');
+    });
+  </script>
+</body>
+</html>
